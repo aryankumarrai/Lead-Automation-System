@@ -1,0 +1,254 @@
+{
+  "name": "Lead Automation Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "84515917-189b-40c7-9c11-6a24f4a76e6e",
+      "name": "Webhook",
+      "webhookId": "26788d9d-d757-46d8-a38a-bdd8a64fc84f"
+    },
+    {
+      "parameters": {
+        "errorMessage": "{   \"error\": \"Missing required fields\" }"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        448,
+        64
+      ],
+      "id": "7aaf65cb-4c3f-4baa-8564-2d1cfa7f3328",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/process-lead",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $json.body.name }}\",\n  \"email\": \"{{ $json.body.email }}\",\n  \"company\": \"{{ $json.body.company }}\",\n  \"message\": \"{{ $json.body.message }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "c61b8a6a-6ab3-49d2-abc1-f9d3edc19f7b",
+      "name": "/process-lead"
+    },
+    {
+      "parameters": {
+        "errorMessage": "{   \"error\": \"Lead not processed\" }"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -32
+      ],
+      "id": "37dbb99a-acfd-413d-a024-8820e31f8e98",
+      "name": "Stop and Error1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c70b711a-250b-41b2-ae8d-b407de41cf5d",
+              "leftValue": "={{ $json.body.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "ef83b1d3-7830-4704-bf93-cc6c12e2cf56",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f87e53b9-2d9e-4bac-a871-25248c8c6451",
+              "leftValue": "={{ $json.body.company }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "bd0e8038-e578-44e8-a6af-f6f0838cf6b4",
+              "leftValue": "={{ $json.body.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -32
+      ],
+      "id": "c2a4116f-6d71-4cc5-bf09-99474f8e7b03",
+      "name": "if-invalid-details"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a0136aeb-f3d0-4d48-bab4-22c08d1d2dea",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -128
+      ],
+      "id": "2af8ea7b-27db-47ba-9527-a1f757ff008b",
+      "name": "if-not-duplicate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "SLACK_WEBHOOK_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"New Lead Processed\\n\\nName: {{$json.name}}\\nEmail: {{$json.email}}\\nCompany: {{$json.company}}\\nIntent: {{$json.intent}}\\nConfidence: {{$json.confidence}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        -224
+      ],
+      "id": "91ec3f50-1f63-488f-bfb5-ca4a852ef5cf",
+      "name": "/lead-notification(slack)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "if-invalid-details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "/process-lead": {
+      "main": [
+        [
+          {
+            "node": "if-not-duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if-invalid-details": {
+      "main": [
+        [
+          {
+            "node": "/process-lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if-not-duplicate": {
+      "main": [
+        [
+          {
+            "node": "/lead-notification(slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ae080a4d-191d-4b69-a52d-02405fd3bfb7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1ff5c74a903b8331b9e4973e909f93943b6f7b153b41e01a1d990c86d4048c80"
+  },
+  "id": "NAT0dVfEMRlh3A05",
+  "tags": []
+}
