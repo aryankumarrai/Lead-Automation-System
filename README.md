@@ -124,20 +124,7 @@ uvicorn main:app --reload
 ### Terminal 2 — Celery worker (for async endpoint)
 
 ```bash
-docker run -d --name celery-worker \
-  --network host \
-  -e REDIS_URL=redis://localhost:6379/0 \
-  -e GEMINI_API_KEY=your-gemini-api-key-here \
-  -e DATABASE_URL=your-database-url-here \
-  -v $(pwd):/app -w /app \
-  python:3.11-slim sh -c "pip install -r requirements.txt -q && celery -A celery_worker worker --loglevel=info"
-```
-
-To stop/start it later:
-
-```bash
-docker stop celery-worker
-docker start celery-worker
+celery -A celery_worker worker --pool=solo --loglevel=info
 ```
 
 > Only needed if you're using `/process-lead-async`. The regular `/process-lead` works without it.
