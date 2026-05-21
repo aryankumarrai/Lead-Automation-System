@@ -95,11 +95,18 @@ LOG_LEVEL=INFO
 
 ### 4. Start Redis
 
-**Windows:** Download from [github.com/microsoftarchive/redis](https://github.com/microsoftarchive/redis/releases)
+Run Redis via Docker:
 
-**Mac:** `brew install redis && brew services start redis`
+```bash
+docker run -d --name redis -p 6379:6379 redis:alpine
+```
 
-**Linux:** `sudo apt install redis-server && sudo service redis start`
+To stop/start it later:
+
+```bash
+docker stop redis
+docker start redis
+```
 
 ---
 
